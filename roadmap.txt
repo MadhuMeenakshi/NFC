@@ -1,0 +1,220 @@
+# C LOGGER MODULE – DEVELOPMENT ROADMAP
+
+## 1. Project Overview
+
+The C Logger Module is a reusable logging utility developed in Embedded C for monitoring application execution, debugging firmware and identifying errors.
+
+The objective is to develop a configurable logging module that supports multiple logging levels, formatted messages, return-code checking, variable monitoring and hardware-based output interfaces.
+
+## 2. Development Phases
+
+### Phase 1 – Basic Logger Implementation
+
+**Objective:** Develop basic logging functionality using standard C.
+
+**Tasks:**
+- Create logger.h and logger.c files.
+- Implement custom logging macros.
+- Support INFO, DEBUG, WARNING and ERROR log levels.
+- Implement variable argument handling using stdarg.h.
+- Support formatted messages using printf() and vprintf().
+- Capture source filename and line number automatically.
+- Implement function return-code logging.
+- Implement variable value printing.
+- Implement condition checking with PASS/FAIL status.
+
+**APIs:**
+- PRINT_INFO()
+- PRINT_DEBUG()
+- PRINT_WARNING()
+- PRINT_ERROR()
+- PRINT_RETURN()
+- PRINT_CHECK()
+- PRINT_VALUE()
+
+**Deliverable:** Functional C Logger Module.
+
+### Phase 2 – Log Level Management
+
+**Objective:** Implement configurable logging levels to control the messages displayed during application execution.
+
+**Tasks:**
+- Implement configurable log levels.
+- Add runtime log-level configuration.
+- Suppress lower-priority messages.
+- Add compile-time DEBUG enable/disable support.
+- Define the default logging level.
+
+**Example:**
+LOGGER_SetLevel(LOG_LEVEL_WARNING);
+
+**Expected Behaviour:**
+
+| Log Level | Output |
+|---|---|
+| DEBUG | Disabled |
+| INFO | Disabled |
+| WARNING | Enabled |
+| ERROR | Enabled |
+
+**Deliverable:** Configurable logging system.
+
+### Phase 3 – Advanced Logging Information
+
+**Objective:** Improve the diagnostic information available in each log message.
+
+**Tasks:**
+- Add timestamp support.
+- Add function name identification.
+- Add module identification.
+- Improve return-code reporting.
+- Support different success return codes.
+- Add hexadecimal and decimal variable formatting.
+- Introduce configurable log message formatting.
+
+**Example Output:**
+
+[10:30:15] [INFO] [SPI] SPI initialization started
+
+[10:30:16] [DEBUG] [SPI] TX_DATA = 0x45
+
+[10:30:17] [WARNING] [I2C] Communication retry
+
+[10:30:18] [ERROR] [UART] Initialization failed
+
+**Deliverable:** Enhanced diagnostic logging.
+
+### Phase 4 – Output Interface Abstraction
+
+**Objective:** Remove dependency on standard printf() and support embedded hardware interfaces.
+
+**Tasks:**
+- Separate logging logic from output functionality.
+- Implement a configurable output interface.
+- Develop UART-based logging.
+- Support blocking and non-blocking transmission.
+- Add transmission error handling.
+- Provide an interface for different hardware platforms.
+
+**Proposed Architecture:**
+
+Application  
+↓  
+Logger Macros  
+↓  
+Logger Core  
+↓  
+Output Interface  
+↓  
+UART / Console
+
+**Deliverable:** Platform-independent logger with configurable output.
+
+### Phase 5 – logger Management
+
+**Objective:** Improve logging efficiency and reduce CPU blocking during message transmission.
+
+**Tasks:**
+- Implement a logging formatted outline.
+- Introduce logger management.
+- Implement read and write index handling.
+- Handle various logger conditions.
+- Support buffered UART transmission using interrupts or DMA.
+
+**Deliverable:** Formatted logging mechanism.
+
+### Phase 6 – RTOS Integration
+
+**Objective:** Make the logger suitable for multitasking embedded applications.
+
+**Tasks:**
+- Implement thread-safe logging.
+- Introduce mutex protection.
+- Handle simultaneous logging requests.
+- Support logging from multiple RTOS tasks.
+- Prevent message corruption.
+- Evaluate asynchronous logging using a dedicated logger task.
+
+**Deliverable:** FreeRTOS-compatible logging module.
+
+### Phase 7 – Testing and Validation
+
+**Objective:** Verify the reliability and correctness of the logger module.
+
+**Tasks:**
+- Test all logging levels.
+- Test formatted messages.
+- Test return-code handling.
+- Test invalid inputs.
+- Test simultaneous logging from multiple tasks.
+- Perform memory and performance checks.
+- Verify UART transmission and error handling.
+
+**Deliverable:** Tested and validated logger module.
+
+### Phase 8 – Documentation and Integration
+
+**Objective:** Prepare the module for reuse across embedded projects.
+
+**Tasks:**
+- Prepare README documentation.
+- Document all public APIs.
+- Provide usage examples.
+- Document configuration parameters.
+- Prepare compilation instructions.
+- Integrate the logger into another embedded application.
+
+**Deliverable:** Reusable and documented C Logger Library.
+
+## 3. Development Timeline
+
+| Phase | Estimated Duration |
+|---|---|
+| Phase 1 – Basic Implementation | 1–2 Days |
+| Phase 2 – Log Level Management | 1 Day |
+| Phase 3 – Advanced Logging | 2 Days |
+| Phase 4 – Output Abstraction | 2 Days |
+| Phase 5 – logger Management | 2–3 Days |
+| Phase 6 – RTOS Integration | 2–3 Days |
+| Phase 7 – Testing and Validation | 2 Days |
+| Phase 8 – Documentation | 1 Day |
+| Total | 13–16 Days |
+
+## 4. Proposed Project Structure
+
+Logger_Module/
+
+    Inc/
+        logger.h
+       
+
+    Src/
+        logger.c
+  
+    Examples/
+        main.c
+
+    README.md
+
+## 5. Expected Final Features
+
+The completed Logger Module should support:
+
+1. Multiple logging levels.
+2. Formatted messages and variable arguments.
+3. Automatic filename, line number and function identification.
+4. Return-code and condition checking.
+5. Runtime and compile-time configuration.
+6. UART and console output.
+7. logger management.
+8. Interrupt/DMA-based transmission.
+9. FreeRTOS thread safety.
+10. Unit testing and documentation.
+
+## 6. Final Objective
+
+Develop a modular, configurable and reusable Embedded C Logger Module that can be integrated into different firmware applications.
+
+The module should provide efficient debugging, application monitoring, error reporting and diagnostic information while supporting both bare-metal and RTOS-based embedded systems.
+
+The design should maintain separation between logging logic and hardware-specific output interfaces, allowing portability across different microcontrollers and embedded platforms.
