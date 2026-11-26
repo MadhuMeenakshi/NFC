@@ -1,129 +1,72 @@
+#include <stdio.h>
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-#include "freertos/queue.h"
-
-#include "feeder_task.h"
-#include "master_sm.h"
 #include "stepper.h"
-#include "logger.h"
 
-#include "esp_err.h"
+static QueueHandle_t feederCommandQueue = NULL;
+static TaskHandle_t feederTaskHandle = NULL;
 
-#define FEEDER_TASK_STACK_SIZE    4096
-#define FEEDER_TASK_PRIORITY      5
-
-/*
- * Temporary test value.
- * Replace with the calibrated feed-step calculation.
- */
-#define FEEDER_INDEX_STEPS        200U
-
-static void Feeder_Task(void *pvParameters)
+static void Feeder_PostEvent(SystemEventId_t eventId)
 {
-    QueueHandle_t feederQueue = (QueueHandle_t)pvParameters;
+    SystemEvent_t event = { .eventId = eventId };
+    MasterSM_PostEvent(&event);
+}
 
-    SystemCommand_t command;
-    SystemEvent_t event;
-
-    PRINT_INFO("Feeder Task started");
+void Feeder_Task(void *pvParameters)
+{
+    (void)pvParameters;
+    SystemCommand_t receivedCommand;
+    printf("Feeder task started\n");
 
     while (1)
     {
-        /*
-         * Wait until Master State Machine sends a command.
-         */
-        if (xQueueReceive(feederQueue,
-                          &command,
-                          portMAX_DELAY) == pdPASS)
+        if (xQueueReceive(feederCommandQueue, &receivedCommand, portMAX_DELAY) == pdPASS)
         {
-            switch (command.commandId)
+            switch (receivedCommand.commandId)
             {
                 case CMD_FEEDER_INDEX_PRODUCT:
-                {
-                    esp_err_t ret;
-
-                    PRINT_INFO("Feeder command received");
-                    PRINT_INFO("Starting label feeding");
-
-                    /*
-                     * This function internally enables
-                     * the motor before sending RMT pulses.
-                     */
-                    ret = stepper_move_steps(FEEDER_INDEX_STEPS);
-
-                    if (ret == ESP_OK)
+                    printf("Feeder: Indexing product\n");
+                    /* Position at the next detected label gap. */
+                    if (stepper_dispense_labels(1U) == ESP_OK)
                     {
-                        PRINT_INFO("Stepper movement completed");
-
-                        event.eventId = EVT_PRODUCT_POSITIONED;
+                        printf("Feeder: Product positioned\n");
+                        Feeder_PostEvent(EVT_PRODUCT_POSITIONED);
                     }
                     else
                     {
-                        PRINT_ERROR("Stepper movement failed");
-
-                        event.eventId = EVT_FEEDER_FAILED;
+                        printf("Feeder: Indexing failed\n");
+                        Feeder_PostEvent(EVT_FEEDER_FAILED);
                     }
-
-                    /*
-                     * Notify Master State Machine.
-                     */
-                    if (MasterSM_PostEvent(&event) != pdPASS)
-                    {
-                        PRINT_ERROR("Failed to post feeder event");
-                    }
-
                     break;
-                }
 
                 case CMD_FEEDER_STOP:
-                {
-                    PRINT_WARNING("Feeder stop command received");
-
-                    /*
-                     * This disables the driver.
-                     * It does NOT abort an active RMT transmission.
-                     */
-                    if (stepper_disable() != ESP_OK)
-                    {
-                        PRINT_ERROR("Stepper disable failed");
-                    }
-
-                    break;
-                }
-
                 case CMD_TASK_ABORT:
-                {
-                    PRINT_ERROR("Feeder abort command received");
-
-                    stepper_disable();
-
+                    printf("Feeder: Stop/abort command received\n");
+                    (void)stepper_request_stop();
                     break;
-                }
 
                 default:
-                {
-                    PRINT_WARNING("Unknown feeder command");
+                    printf("Feeder: Unknown command %d\n", receivedCommand.commandId);
                     break;
-                }
             }
         }
     }
 }
 
-BaseType_t FeederTask_Create(QueueHandle_t feederQueue)
+BaseType_t FeederTask_Init(void)
 {
-    if (feederQueue == NULL)
+    feederCommandQueue = xQueueCreate(FEEDER_COMMAND_QUEUE_LENGTH, sizeof(SystemCommand_t));
+    if (feederCommandQueue == NULL)
     {
+        printf("Feeder: Queue creation failed\n");
         return pdFAIL;
     }
 
-    return xTaskCreate(
-        Feeder_Task,
-        "Feeder_Task",
-        FEEDER_TASK_STACK_SIZE,
-        (void *)feederQueue,
-        FEEDER_TASK_PRIORITY,
-        NULL
-    );
+    if (MasterSM_RegisterCommandQueue(MASTER_COMMAND_QUEUE_FEEDER, feederCommandQueue) != pdPASS)
+    {
+        printf("Feeder: Queue registration failed\n");
+        return pdFAIL;
+    }
+
+    return xTaskCreate(Feeder_Task, "Feeder_Task", FEEDER_TASK_STACK_SIZE,
+                       NULL, FEEDER_TASK_PRIORITY, &feederTaskHandle);
 }

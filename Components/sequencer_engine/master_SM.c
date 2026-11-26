@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "master_sm.h"
+
 
 static QueueHandle_t masterEventQueue = NULL;
 static QueueHandle_t cloudCommandQueue = NULL;

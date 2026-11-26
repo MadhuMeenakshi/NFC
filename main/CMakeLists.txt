@@ -1,20 +1,14 @@
 idf_component_register(
     SRCS
         "main.c"
-        "feeder_task.c"
-        "label_feed.c"
+        "hal_gpio.c"
         "logger.c"
-        "sensor_manager.c"
         "stepper.c"
-
     INCLUDE_DIRS
-        "."
         "inc"
-
-    REQUIRES
-        driver
-        freertos
+    PRIV_REQUIRES
+        esp_driver_rmt
+        esp_driver_gpio
         esp_timer
         spiffs
-        sequencer_engine
 )
